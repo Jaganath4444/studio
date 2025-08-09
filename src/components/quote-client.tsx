@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { generateQuotes, type GenerateQuotesOutput } from '@/ai/flows/generate-quotes-flow';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel";
+import Autoplay from "embla-carousel-autoplay"
 
 export default function QuoteClient() {
   const [quotesData, setQuotesData] = useState<GenerateQuotesOutput | null>(null);
@@ -23,6 +24,9 @@ export default function QuoteClient() {
   const [carouselApi, setCarouselApi] = useState<CarouselApi>()
   const [current, setCurrent] = useState(0)
   const [count, setCount] = useState(0)
+  const plugin = useRef(
+    Autoplay({ delay: 10000, stopOnInteraction: true, stopOnMouseEnter: true })
+  )
 
   const fetchQuotes = useCallback(async (newTheme?: string) => {
     const currentTheme = newTheme || theme;
@@ -126,7 +130,13 @@ export default function QuoteClient() {
               <Skeleton className="h-6 w-1/4 mx-auto mt-4 bg-black/10" />
             </div>
           ) : (
-            <Carousel setApi={setCarouselApi} className="w-full max-w-xl">
+            <Carousel 
+              setApi={setCarouselApi} 
+              className="w-full max-w-xl"
+              plugins={[plugin.current]}
+              onMouseEnter={plugin.current.stop}
+              onMouseLeave={plugin.current.reset}
+            >
               <CarouselContent>
                 {quotesData?.quotes.map((quoteData, index) => (
                   <CarouselItem key={index}>
