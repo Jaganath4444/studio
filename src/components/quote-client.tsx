@@ -1,25 +1,31 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { generatePeaceQuote, type GeneratePeaceQuoteOutput } from '@/ai/flows/generate-peace-quote';
+import { generateQuote, type GenerateQuoteOutput } from '@/ai/flows/generate-peace-quote';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { Bird, Clock } from 'lucide-react';
+import { Bird, Clock, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from "@/hooks/use-toast";
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 const QUOTE_INTERVAL_SECONDS = 10;
 
 export default function QuoteClient() {
-  const [quoteData, setQuoteData] = useState<GeneratePeaceQuoteOutput | null>(null);
+  const [quoteData, setQuoteData] = useState<GenerateQuoteOutput | null>(null);
   const [countdown, setCountdown] = useState(QUOTE_INTERVAL_SECONDS);
   const [currentDateTime, setCurrentDateTime] = useState(new Date());
   const [isChanging, setIsChanging] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const [theme, setTheme] = useState('peace');
+  const [inputValue, setInputValue] = useState('peace');
 
-  const fetchQuote = useCallback(async () => {
+  const fetchQuote = useCallback(async (newTheme?: string) => {
+    const currentTheme = newTheme || theme;
     if (isChanging) return;
 
     setIsChanging(true);
@@ -29,11 +35,11 @@ export default function QuoteClient() {
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     
-    let newQuote: GeneratePeaceQuoteOutput | null = null;
+    let newQuote: GenerateQuoteOutput | null = null;
     let attempts = 0;
-    while ((!newQuote || !newQuote.isPeaceThemed) && attempts < 5) {
+    while ((!newQuote || !newQuote.isThemeAligned) && attempts < 5) {
       try {
-        newQuote = await generatePeaceQuote({ seed: new Date().toISOString() + attempts });
+        newQuote = await generateQuote({ theme: currentTheme, seed: new Date().toISOString() + attempts });
         attempts++;
       } catch (error) {
         console.error("Failed to generate quote:", error);
@@ -51,7 +57,7 @@ export default function QuoteClient() {
     setQuoteData(newQuote);
     setIsLoading(false);
     setIsChanging(false);
-  }, [isChanging, quoteData, toast]);
+  }, [isChanging, quoteData, theme, toast]);
 
   useEffect(() => {
     fetchQuote();
@@ -73,6 +79,15 @@ export default function QuoteClient() {
     return () => clearInterval(timer);
   }, [fetchQuote]);
 
+  const handleThemeChange = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if(inputValue) {
+      setTheme(inputValue);
+      setCountdown(QUOTE_INTERVAL_SECONDS);
+      fetchQuote(inputValue);
+    }
+  };
+
   const formattedTime = useMemo(() => format(currentDateTime, 'h:mm:ss a'), [currentDateTime]);
   const formattedDate = useMemo(() => format(currentDateTime, 'EEEE, MMMM d, yyyy'), [currentDateTime]);
 
@@ -81,6 +96,19 @@ export default function QuoteClient() {
 
   return (
     <div className="w-full max-w-3xl p-4">
+       <form onSubmit={handleThemeChange} className="flex w-full items-center space-x-2 mb-4">
+          <div className="relative flex-grow">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Enter a theme (e.g. love, success)"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Button type="submit">Find Quotes</Button>
+        </form>
       <Card className="w-full text-center bg-card/80 backdrop-blur-sm border-2 shadow-2xl rounded-3xl overflow-hidden">
         <CardHeader className="p-6 bg-black/5">
           <div className="flex justify-between items-center text-muted-foreground">

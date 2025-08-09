@@ -1,49 +1,53 @@
+
 'use server';
 
 /**
- * @fileOverview AI agent that generates motivational quotes from famous figures aligned with the 'peace' theme.
+ * @fileOverview AI agent that generates motivational quotes from famous figures aligned with a given theme.
  *
- * - generatePeaceQuote - A function that handles the peace quote generation process.
- * - GeneratePeaceQuoteInput - The input type for the generatePeaceQuote function.
- * - GeneratePeaceQuoteOutput - The return type for the generatePeaceQuote function.
+ * - generateQuote - A function that handles the quote generation process.
+ * - GenerateQuoteInput - The input type for the generateQuote function.
+ * - GenerateQuoteOutput - The return type for the generateQuote function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const GeneratePeaceQuoteInputSchema = z.object({
+const GenerateQuoteInputSchema = z.object({
+  theme: z.string().describe('The theme for the quote (e.g., peace, love, success).'),
   seed: z.string().optional().describe('Optional seed to ensure consistent quote generation.'),
 });
-export type GeneratePeaceQuoteInput = z.infer<typeof GeneratePeaceQuoteInputSchema>;
+export type GenerateQuoteInput = z.infer<typeof GenerateQuoteInputSchema>;
 
-const GeneratePeaceQuoteOutputSchema = z.object({
+const GenerateQuoteOutputSchema = z.object({
   quote: z.string().describe('The generated motivational quote.'),
   author: z.string().describe('The author of the quote.'),
-  isPeaceThemed: z.boolean().describe('Whether the quote aligns with the peace theme.'),
+  isThemeAligned: z.boolean().describe('Whether the quote aligns with the provided theme.'),
 });
-export type GeneratePeaceQuoteOutput = z.infer<typeof GeneratePeaceQuoteOutputSchema>;
+export type GenerateQuoteOutput = z.infer<typeof GenerateQuoteOutputSchema>;
 
-export async function generatePeaceQuote(input: GeneratePeaceQuoteInput): Promise<GeneratePeaceQuoteOutput> {
-  return generatePeaceQuoteFlow(input);
+export async function generateQuote(input: GenerateQuoteInput): Promise<GenerateQuoteOutput> {
+  return generateQuoteFlow(input);
 }
 
 const prompt = ai.definePrompt({
-  name: 'generatePeaceQuotePrompt',
-  input: {schema: GeneratePeaceQuoteInputSchema},
-  output: {schema: GeneratePeaceQuoteOutputSchema},
-  prompt: `You are an AI that generates motivational quotes from famous figures. The quotes should be aligned with the theme of peace.
+  name: 'generateQuotePrompt',
+  input: {schema: GenerateQuoteInputSchema},
+  output: {schema: GenerateQuoteOutputSchema},
+  prompt: `You are an AI that generates motivational quotes from famous figures. The quotes should be aligned with the theme provided by the user.
 
-Generate a quote and the author of the quote.  Set isPeaceThemed to true if the quote is related to peace, otherwise false.
+Theme: {{{theme}}}
+
+Generate a quote and the author of the quote. Set isThemeAligned to true if the quote is related to the theme, otherwise false.
 
 Seed: {{{seed}}}
 `,
 });
 
-const generatePeaceQuoteFlow = ai.defineFlow(
+const generateQuoteFlow = ai.defineFlow(
   {
-    name: 'generatePeaceQuoteFlow',
-    inputSchema: GeneratePeaceQuoteInputSchema,
-    outputSchema: GeneratePeaceQuoteOutputSchema,
+    name: 'generateQuoteFlow',
+    inputSchema: GenerateQuoteInputSchema,
+    outputSchema: GenerateQuoteOutputSchema,
   },
   async input => {
     const {output} = await prompt(input);
