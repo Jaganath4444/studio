@@ -2,11 +2,11 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { generateQuote, type GenerateQuoteOutput } from '@/ai/flows/generate-peace-quote';
+import { generateQuote, type GenerateQuoteOutput } from '@/ai/flows/generate-quote-flow';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { Bird, Clock, Search } from 'lucide-react';
+import { Bot, Clock, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from "@/hooks/use-toast";
 import { Input } from '@/components/ui/input';
@@ -21,8 +21,8 @@ export default function QuoteClient() {
   const [isChanging, setIsChanging] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const [theme, setTheme] = useState('peace');
-  const [inputValue, setInputValue] = useState('peace');
+  const [theme, setTheme] = useState('inspiration');
+  const [inputValue, setInputValue] = useState('inspiration');
 
   const fetchQuote = useCallback(async (newTheme?: string) => {
     const currentTheme = newTheme || theme;
@@ -84,6 +84,7 @@ export default function QuoteClient() {
     if(inputValue) {
       setTheme(inputValue);
       setCountdown(QUOTE_INTERVAL_SECONDS);
+      setIsLoading(true);
       fetchQuote(inputValue);
     }
   };
@@ -119,7 +120,10 @@ export default function QuoteClient() {
                 <p className="text-xs">{formattedDate}</p>
               </div>
             </div>
-            <Bird className="h-9 w-9 text-card-foreground/70" />
+            <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-card-foreground/70">Powered by Gemini</span>
+                <Bot className="h-7 w-7 text-card-foreground/70" />
+            </div>
           </div>
         </CardHeader>
         <CardContent className="min-h-[250px] flex items-center justify-center p-6 md:p-12">
